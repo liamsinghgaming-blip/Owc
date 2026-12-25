@@ -1,1 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OWC - Open World Criminal</title>
+<style>
+html,body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial}
+#hud{position:fixed;top:15px;left:15px;color:white;background:#101820cc;padding:14px;border-radius:10px;z-index:2}
+#help{position:fixed;bottom:15px;left:15px;color:white;background:#101820cc;padding:12px;border-radius:8px;z-index:2}
+</style>
+</head>
+<body>
+<div id="hud"><b>OWC — OPEN WORLD CRIMINAL</b><br>
+Stage 1: 3D World Foundation<br>
+FPS: <span id="fps">0</span></div>
+<div id="help">WASD: Move | Mouse: Look | Shift: Run | Space: Jump</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 180, 850);
+
+const camera = new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,1500);
+camera.position.set(0,3,12);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xcceaff,0x526044,2));
+const sun=new THREE.DirectionalLight(0xffffff,3);
+sun.position.set(-100,150,80);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+scene.add(sun);
+
+const grass=new THREE.Mesh(
+ new THREE.PlaneGeometry(1200,1200),
+ new THREE.MeshStandardMaterial({color:0x477b43})
+);
+grass.rotation.x=-Math.PI/2;
+grass.receiveShadow=true;
+scene.add(grass);
+
+function cube(x,y,z,w,h,d,color){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  new THREE.MeshStandardMaterial({color,roughness:.85})
+ );
+ mesh.position.set(x,y+h/2,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ scene.add(mesh);
+ return mesh;
+}
+
+// Roads
+function road(x,z,w,d){
+ cube(x,.015,z,w,.03,d,0x292d32);
+ for(let i=-Math.floor(d/12);i<=Math.floor(d/12);i++){
+  cube(x,.04,z+i*12,0.22,.025,5,0xf5df9a);
+ }
+}
+road(0,0,18,900);
+road(0,0,900,18);
+
+// City buildings
+for(let x=-100;x<=100;x+=24){
+ for(let z=-150;z<=150;z+=28){
+  if(Math.abs(x)<17||Math.abs(z)<17)continue;
+  const h=12+Math.random()*65;
+  const w=10+Math.random()*7;
+  const d=10+Math.random()*8;
+  const colors=[0x858b91,0x9b9b91,0x626e79,0xb0a18d,0x777d85];
+  cube(x,h/2,z,w,h,d,colors[Math.floor(Math.random()*colors.length)]);
+ }
+}
+
+// Trees
+function tree(x,z){
+ const trunk=cube(x,0,z,1.2,5,1.2,0x725037);
+ const leaves=new THREE.Mesh(
+  new THREE.ConeGeometry(4,9,7),
+  new THREE.MeshStandardMaterial({color:0x226b37})
+ );
+ leaves.position.set(x,8,z);
+ leaves.castShadow=true;
+ scene.add(leaves);
+}
+for(let i=0;i<100;i++){
+ const x=(Math.random()-.5)*450;
+ const z=(Math.random()-.5)*450;
+ if(Math.abs(x)<16||Math.abs(z)<16)continue;
+ tree(x,z);
+}
+
+// Player
+const player=new THREE.Group();
+const body=new THREE.Mesh(
+ new THREE.CapsuleGeometry(.55,1.1,4,8),
+ new THREE.MeshStandardMaterial({color:0x244d91})
+);
+body.position.y=1.25;
+body.castShadow=true;
+player.add(body);
+scene.add(player);
+player.position.set(0,0,10);
+
+// Car
+const car=new THREE.Group();
+const chassis=new THREE.Mesh(
+ new THREE.BoxGeometry(3,1,5.5),
+ new THREE.MeshStandardMaterial({color:0xc51f24,metalness:.5,roughness:.35})
+);
+chassis.position.y=1;
+chassis.castShadow=true;
+car.add(chassis);
+const cabin=new THREE.Mesh(
+ new THREE.BoxGeometry(2.4,1.1,2.7),
+ new THREE.MeshStandardMaterial({color:0x283b49,metalness:.4,roughness:.2})
+);
+cabin.position.set(0,2,0);
+car.add(cabin);
+for(const x of [-1.6,1.6])for(const z of [-1.7,1.7]){
+ const wheel=new THREE.Mesh(
+  new THREE.CylinderGeometry(.55,.55,.35,16),
+  new THREE.MeshStandardMaterial({color:0x151515})
+ );
+ wheel.rotation.z=Math.PI/2;
+ wheel.position.set(x,.65,z);
+ car.add(wheel);
+}
+car.position.set(8,0,10);
+scene.add(car);
+
+// Controls
+const keys={};
+let yaw=0,pitch=0,locked=false,jump=0,vertical=0;
+addEventListener('keydown',e=>{keys[e.code]=true});
+addEventListener('keyup',e=>{keys[e.code]=false});
+renderer.domElement.addEventListener('click',()=>renderer.domElement.requestPointerLock());
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{
+ if(!locked)return;
+ yaw-=e.movementX*.002;
+ pitch-=e.movementY*.002;
+ pitch=Math.max(-1.1,Math.min(1.1,pitch));
+});
+
+let frames=0,last=performance.now(),lastFps=last;
+function animate(now){
+ requestAnimationFrame(animate);
+ const dt=Math.min((now-last)/1000,.04);
+ last=now;
+ frames++;
+ if(now-lastFps>500){
+  document.getElementById('fps').textContent=Math.round(frames*1000/(now-lastFps));
+  frames=0;lastFps=now;
+ }
+ const speed=keys.ShiftLeft?18:9;
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ if(keys.KeyW)player.position.addScaledVector(forward,speed*dt);
+ if(keys.KeyS)player.position.addScaledVector(forward,-speed*dt);
+ if(keys.KeyA)player.position.addScaledVector(right,-speed*dt);
+ if(keys.KeyD)player.position.addScaledVector(right,speed*dt);
+ if(keys.Space&&jump===0)vertical=8;
+ vertical-=22*dt;
+ jump=Math.max(0,jump+vertical*dt);
+ if(jump===0)vertical=0;
+ player.position.y=jump;
+ player.rotation.y=yaw;
+
+ const target=player.position.clone().add(new THREE.Vector3(0,2,0));
+ const offset=new THREE.Vector3(0,4,10).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ camera.position.lerp(target.clone().add(offset),.12);
+ camera.lookAt(target.clone().add(new THREE.Vector3(0,0,-5).applyAxisAngle(new THREE.Vector3(0,1,0),yaw)));
+
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
