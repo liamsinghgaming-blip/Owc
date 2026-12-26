@@ -563,3 +563,372 @@ addEventListener("resize",()=>{
 </script>
 </body>
 </html>
+trafficLight(-13,-13);// BUILD 06: AI TRAFFIC
+const trafficCars = [];
+
+function makeTrafficCar(x, z, direction, axis, color) {
+  const car = new THREE.Group();
+  const paint = mat(color, .35, .45);
+
+  box(car, 0, .55, 0, 1.9, .65, 3.8, paint);
+
+  const cabin = new THREE.Mesh(
+    new THREE.BoxGeometry(1.55, .8, 1.8),
+    mat(0x263b49, .2, .2)
+  );
+  cabin.position.set(0, 1.25, -.15);
+  car.add(cabin);
+
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const wheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(.32, .32, .2, 12),
+        mat(0x151515)
+      );
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(sx * .98, .35, sz * 1.2);
+      car.add(wheel);
+    }
+  }
+
+  car.position.set(x, 0, z);
+  if (axis === "x" && direction < 0) car.rotation.y = Math.PI;
+  if (axis === "z") car.rotation.y = direction > 0 ? Math.PI / 2 : -Math.PI / 2;
+
+  scene.add(car);
+
+  trafficCars.push({
+    car,
+    direction,
+    axis,
+    speed: 7 + Math.random() * 5,
+    startX: x,
+    startZ: z
+  });
+}
+
+const trafficColors = [
+  0xffffff, 0x182b48, 0x777777,
+  0xc51f24, 0x222222, 0xb9a77a
+];// BUILD 06: AI TRAFFIC
+const trafficCars = [];
+
+function makeTrafficCar(x, z, direction, axis, color) {
+  const car = new THREE.Group();
+  const paint = mat(color, .35, .45);
+
+  box(car, 0, .55, 0, 1.9, .65, 3.8, paint);
+
+  const cabin = new THREE.Mesh(
+    new THREE.BoxGeometry(1.55, .8, 1.8),
+    mat(0x263b49, .2, .2)
+  );
+  cabin.position.set(0, 1.25, -.15);
+  car.add(cabin);
+
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const wheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(.32, .32, .2, 12),
+        mat(0x151515)
+      );
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(sx * .98, .35, sz * 1.2);
+      car.add(wheel);
+    }
+  }
+
+  car.position.set(x, 0, z);
+  if (axis === "x" && direction < 0) car.rotation.y = Math.PI;
+  if (axis === "z") car.rotation.y = direction > 0 ? Math.PI / 2 : -Math.PI / 2;
+
+  scene.add(car);
+
+  trafficCars.push({
+    car,
+    direction,
+    axis,
+    speed: 7 + Math.random() * 5,
+    startX: x,
+    startZ: z
+  });
+}
+
+const trafficColors = [
+  0xffffff, 0x182b48, 0x777777,
+  0xc51f24, 0x222222, 0xb9a77a<title>OWC - Build 07</title>
+];updateTraffic(now);updateTrafficCars(dt);Build 05: Driving and SteeringBuild 06: AI Traffic<title>OWC - Build 07</title>Build 07: Pedestrian AI and Drivingfunction updatePedestrians(dt,now){
+ for(const p of pedestrians){
+  const px=p.group.position.x;
+  const pz=p.group.position.z;
+
+  // Pedestrians notice an approaching car.
+  const dx=px-car.position.x;
+  const dz=pz-car.position.z;
+  const distance=Math.hypot(dx,dz);
+
+  if(distance<9 && distance>0.01){
+   const avoidX=(dx/distance)*dt*3.5;
+   const avoidZ=(dz/distance)*dt*3.5;
+   p.group.position.x+=avoidX;
+   p.group.position.z+=avoidZ;
+  }else{
+   const step=p.speed*dt*p.direction;
+   if(p.axis==="x")p.group.position.x+=step;
+   else p.group.position.z+=step;
+
+   p.distance+=Math.abs(step);
+   if(p.distance>p.limit){
+    p.direction*=-1;
+    p.distance=0;
+   }
+  }
+
+  const swing=Math.sin(now*.006+p.phase);
+  p.group.rotation.y=p.axis==="x"
+   ?(p.direction>0?Math.PI/2:-Math.PI/2)
+   :(p.direction>0?Math.PI:0);
+
+  p.legs[0].rotation.x=swing*.48*p.direction;
+  p.legs[1].rotation.x=-swing*.48*p.direction;
+  p.arms[0].rotation.x=-swing*.28*p.direction;
+  p.arms[1].rotation.x=swing*.28*p.direction;
+ }
+}if(!blocked(nx,nz,1.6)){let pedestrianAhead=false;
+
+for(const p of pedestrians){
+ const dx=p.group.position.x-nx;
+ const dz=p.group.position.z-nz;
+
+ const distance=Math.hypot(dx,dz);
+ const front=dx*(-Math.sin(carYaw))+dz*(-Math.cos(carYaw));
+
+ if(distance<3.2 && front>0){
+  pedestrianAhead=true;
+  break;
+ }
+}
+
+if(!blocked(nx,nz,1.6) && !pedestrianAhead){Car health: <span id="carHealth">100</span>%<br>
+Damage: <span id="damageStatus">No damage</span><br>let carHealth = 100;
+let impactCooldown = 0;
+const smokeParticles = [];
+
+function damageCar(amount) {
+  carHealth = Math.max(0, carHealth - amount);
+
+  document.getElementById("carHealth").textContent =
+    Math.round(carHealth);
+
+  document.getElementById("damageStatus").textContent =
+    carHealth > 70 ? "Light damage" :
+    carHealth > 30 ? "Heavy damage" : "Critical damage";
+
+  carPaint.color.setHex(
+    carHealth > 70 ? 0xc51f24 :
+    carHealth > 30 ? 0x8c2929 : 0x454545
+  );
+}
+
+function createSmoke() {
+  const particle = new THREE.Mesh(
+    new THREE.SphereGeometry(.12 + Math.random()*.12, 6, 6),
+    new THREE.MeshBasicMaterial({
+      color: 0x777777,
+      transparent: true,
+      opacity: .5
+    })
+  );
+
+  particle.position.set(
+    car.position.x,
+    car.position.y + 2.5,
+    car.position.z - 1
+  );
+
+  scene.add(particle);
+  smokeParticles.push({
+    mesh: particle,
+    life: 1.5
+  });
+}
+
+function updateSmoke(dt) {
+  if (carHealth < 65 && Math.random() < .35) {
+    createSmoke();
+  }
+
+  for (let i = smokeParticles.length - 1; i >= 0; i--) {
+    const p = smokeParticles[i];
+    p.life -= dt;
+    p.mesh.position.y += dt * 1.2;
+    p.mesh.scale.multiplyScalar(1 + dt*.5);
+    p.mesh.material.opacity = Math.max(0, p.life / 3);
+
+    if (p.life <= 0) {
+      scene.remove(p.mesh);
+      p.mesh.geometry.dispose();
+      p.mesh.material.dispose();
+      smokeParticles.splice(i, 1);
+    }
+  }
+}}else{
+  carSpeed=0;
+}}else{
+  if (impactCooldown <= 0 && Math.abs(carSpeed) > 5) {
+    damageCar(Math.min(25, Math.abs(carSpeed) * .35));
+    impactCooldown = 1;
+  }
+  carSpeed *= -0.15;
+}if(e.code === "KeyR" && driving && Math.abs(carSpeed) < 1) {
+  carHealth = 100;
+  carPaint.color.setHex(0xc51f24);
+
+  document.getElementById("carHealth").textContent = "100";
+  document.getElementById("damageStatus").textContent = "Repaired";
+}impactCooldown = Math.max(0, impactCooldown - dt);
+updateSmoke(dt);Weather: <span id="weather">Clear</span><br>
+Time: <span id="gameTime">12:00</span><br>scene.add(new THREE.HemisphereLight(0xd8eaff,0x59604a,2.1))const hemi = new THREE.HemisphereLight(0xd8eaff,0x59604a,2.1);
+scene.add(hemi);// BUILD 09: WEATHER SYSTEM
+let weatherMode = "clear";
+let gameClock = 12;
+let weatherElapsed = 0;
+
+const rainCount = 900;
+const rainPositions = new Float32Array(rainCount * 3);
+const rainSpeeds = new Float32Array(rainCount);
+
+for (let i = 0; i < rainCount; i++) {
+  rainPositions[i*3] = (Math.random()-.5)*100;
+  rainPositions[i*3+1] = Math.random()*45;
+  rainPositions[i*3+2] = (Math.random()-.5)*100;
+  rainSpeeds[i] = 18 + Math.random()*15;
+}
+
+const rainGeometry = new THREE.BufferGeometry();
+rainGeometry.setAttribute(
+  "position",
+  new THREE.BufferAttribute(rainPositions,3)
+);
+
+const rainMaterial = new THREE.PointsMaterial({
+  color: 0xc8d9e8,
+  size: .12,
+  transparent: true,
+  opacity: .7
+});
+
+const rain = new THREE.Points(rainGeometry,rainMaterial);
+rain.visible = false;
+scene.add(rain);
+
+function updateWeather(dt) {
+  weatherElapsed += dt;
+  gameClock = (gameClock + dt*.08) % 24;
+
+  const daylight = Math.max(
+    0,
+    Math.sin((gameClock - 6) / 12 * Math.PI)
+  );
+
+  sun.intensity = .15 + daylight * 2.85;
+  hemi.intensity = .35 + daylight * 1.75;
+  renderer.toneMappingExposure = .65 + daylight * .55;
+
+  const night = 1 - daylight;
+  const sky = new THREE.Color().setRGB(
+    .08 + daylight*.53,
+    .11 + daylight*.65,
+    .2 + daylight*.72
+  );
+
+  scene.background.copy(sky);
+  scene.fog.color.copy(sky);
+
+  sun.position.set(
+    Math.cos(gameClock/24*Math.PI*2)*120,
+    20 + daylight*130,
+    Math.sin(gameClock/24*Math.PI*2)*120
+  );
+
+  const raining = weatherMode === "rain";
+  rain.visible = raining;
+  asphaltMat.roughness = raining ? .35 : .96;
+  asphaltMat.color.setHex(raining ? 0x20272d : 0x292d32);
+
+  if (raining) {
+    for (let i=0; i<rainCount; i++) {
+      const j=i*3;
+      rainPositions[j+1] -= rainSpeeds[i]*dt;
+      rainPositions[j] += dt*1.5;
+
+      if (rainPositions[j+1] < 0) {
+        rainPositions[j] = camera.position.x + (Math.random()-.5)*100;
+        rainPositions[j+1] = 35 + Math.random()*15;
+        rainPositions[j+2] = camera.position.z + (Math.random()-.5)*100;
+      }
+    }
+
+    rainGeometry.attributes.position.needsUpdate = true;
+  }
+
+  document.getElementById("weather").textContent =
+    raining ? "Rain" : "Clear";
+
+  const hours = Math.floor(gameClock);
+  const minutes = Math.floor((gameClock-hours)*60);
+
+  document.getElementById("gameTime").textContent =
+    String(hours).padStart(2,"0") + ":" +
+    String(minutes).padStart(2,"0");
+}if (e.code === "KeyT" && !e.repeat) {
+  weatherMode = weatherMode === "clear" ? "rain" : "clear";
+}updateTraffic(now);updateWeather(dt);let carSpeed=0;
+let carYaw=0;
+let steeringAngle=0;let carSpeed=0;
+let carYaw=0;
+let steeringAngle=0;
+let carVelocity=0;
+let suspensionTime=0;// BUILD 10: VEHICLE SUSPENSION
+const carBodyParts = [chassis, cabin];
+
+function updateSuspension(dt, speed, steering) {
+  suspensionTime += dt * (3 + Math.abs(speed)*.35);
+
+  const bounce =
+    Math.sin(suspensionTime) *
+    Math.min(.055, Math.abs(speed)*.0015);
+
+  const targetRoll = -steering *
+    Math.min(.09, Math.abs(speed)*.003);
+
+  bodyRoll += (targetRoll-bodyRoll)*Math.min(1,dt*5);
+
+  for (const part of carBodyParts) {
+    part.position.y =
+      (part === chassis ? 1 : 1.85) + bounce;
+  }
+
+  chassis.rotation.z = bodyRoll;
+  cabin.rotation.z = bodif(keys.KeyW)carSpeed+=20*dt;yRoll;
+}
+let bodyRoll=0;// Smooth acceleration and braking
+if(keys.KeyW) carVelocity += 17*dt;
+if(keys.KeyS) carVelocity -= 23*dt;
+
+if(keys.Space) {
+  carVelocity *= Math.pow(.025,dt);
+}
+
+// Natural rolling resistance
+carVelocity *= Math.pow(.985,dt);
+const steeringStrength =
+  THREE.MathUtils.lerp(.15,1.05,speedFactor);
+
+carYaw += steeringInput *
+  steeringStrength *
+  reverseFactor *
+  dt;car.rotation.y=carYaw;updateSuspension(dt,carSpeed,steeringInput);
+// Speed limits
+carVelocity = THREE.MathUtils.clamp(carVelocity,-14,48);
+carSpeed = carVelocity;carYaw+=steeringInput*1.35*speedFactor*reverseFactor*dt;
