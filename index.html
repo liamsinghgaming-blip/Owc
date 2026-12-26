@@ -559,7 +559,98 @@ addEventListener("resize",()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
-});
+});// OWC BUILD 06 - AI TRAFFIC
+const owcTrafficCars = [];
+
+function createOWCTrafficCar(x, z, axis, direction, color) {
+  const car = new THREE.Group();
+
+  const paint = new THREE.MeshStandardMaterial({
+    color: color,
+    roughness: 0.4,
+    metalness: 0.25
+  });
+
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(1.9, 0.65, 3.8),
+    paint
+  );
+  body.position.y = 0.65;
+  car.add(body);
+
+  const cabin = new THREE.Mesh(
+    new THREE.BoxGeometry(1.5, 0.8, 1.8),
+    new THREE.MeshStandardMaterial({
+      color: 0x263b49,
+      roughness: 0.25
+    })
+  );
+  cabin.position.set(0, 1.35, -0.15);
+  car.add(cabin);
+
+  car.position.set(x, 0, z);
+
+  if (axis === "x") {
+    car.rotation.y = direction > 0 ? -Math.PI / 2 : Math.PI / 2;
+  } else {
+    car.rotation.y = direction > 0 ? Math.PI : 0;
+  }
+
+  scene.add(car);
+
+  owcTrafficCars.push({
+    car,
+    axis,
+    direction,
+    speed: 7 + Math.random() * 5
+  });
+}
+
+const owcTrafficColors = [
+  0xffffff, 0x182b48, 0x777777,
+  0xc51f24, 0x222222, 0xb9a77a
+];
+
+for (let i = 0; i < 12; i++) {
+  const color = owcTrafficColors[
+    Math.floor(Math.random() * owcTrafficColors.length)
+  ];
+
+  const lane = i % 4;
+
+  if (lane === 0) createOWCTrafficCar(-13, -80 + i * 5, "z", 1, color);
+  if (lane === 1) createOWCTrafficCar(13, 80 - i * 5, "z", -1, color);
+  if (lane === 2) createOWCTrafficCar(-80 + i * 5, -13, "x", 1, color);
+  if (lane === 3) createOWCTrafficCar(80 - i * 5, 13, "x", -1, color);
+}
+
+function updateOWCTraffic(dt) {
+  for (const traffic of owcTrafficCars) {
+    if (traffic.axis === "z") {
+      traffic.car.position.z += traffic.speed * traffic.direction * dt;
+
+      if (traffic.car.position.z > 100) traffic.car.position.z = -100;
+      if (traffic.car.position.z < -100) traffic.car.position.z = 100;
+    } else {
+      traffic.car.position.x += traffic.speed * traffic.direction * dt;
+
+      if (traffic.car.position.x > 100) traffic.car.position.x = -100;
+      if (traffic.car.position.x < -100) traffic.car.position.x = 100;
+    }
+  }
+}
+
+let owcTrafficLastTime = performance.now();
+
+function owcTrafficLoop(now) {
+  const dt = Math.min((now - owcTrafficLastTime) / 1000, 0.05);
+  owcTrafficLastTime = now;
+
+  updateOWCTraffic(dt);
+  requestAnimationFrame(owcTrafficLoop);
+}
+
+requestAnimationFrame(owcTrafficLoop);
 </script>
 </body>
 </html>
